@@ -15,7 +15,7 @@ test('lab controls, combo demo and reset with simulated DOM',()=>{
         querySelector:()=>({append:b=>buttons.push(b)}),
         querySelectorAll:()=>buttons
     };
-    const starts=[], preview=[];
+    const starts=[], preview=[], played=[];
     class AudioContext {
         currentTime=1;
         resume(){}
@@ -33,6 +33,7 @@ test('lab controls, combo demo and reset with simulated DOM',()=>{
                 const peak=Math.max(...a.map(Math.abs));
                 assert.ok(peak>0.01 && peak<1);
                 starts.push(time);
+                played.push(a);
             }};
         }
     }
@@ -88,6 +89,10 @@ test('lab controls, combo demo and reset with simulated DOM',()=>{
     timers.at(-1)[0]();
     assert.equal(nodes.verdict.textContent,'TIME IT');
     key('6');
+    const miss=preview.find(b=>b.textContent==="MISS");
+    for(let i=0;i<4;i++) miss.click();
+    assert.equal(new Set(played.slice(-4).map(a=>a.length)).size,3);
+    assert.equal(played.at(-1),played.at(-4));
     assert.equal(nodes.loop.textContent,'Loop off');
     assert.equal(nodes.score.textContent,'0 / 350');
 });

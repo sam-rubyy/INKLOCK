@@ -64,11 +64,11 @@ summary{cursor:pointer;letter-spacing:1px}
 details label{margin:12px 0}
 </style>
 <main>
-<header><span>INKLOCK / <strong>STYLE LAB</strong> <small style="display:inline">M03</small></span><button id="sound" aria-pressed="false">Sound off</button></header>
-<details><summary>Sound check · Preview effects</summary>
+<header><span>INKLOCK / <strong>STYLE LAB</strong> <small style="display:inline">M04</small></span><button id="sound" aria-pressed="false">Sound off</button></header>
+<details><summary>Sound check · Dirty Deck</summary>
 <label class="row">Volume <input type="range" id="volume" min="0" max="100" value="45"><span id="level">45%</span></label>
 <small>Tap a cue to enable sound and preview it without scoring.</small>
-<div id="audition"></div><small>Effects by Kenney · CC0</small></details>
+<div id="audition"></div><small>DIRTY DECK · Original SFX · Tap MISS for 3 variations</small></details>
 <section><article>
 <div class="row"><span id="tag">READY</span><span id="score"></span></div>
 <div class="row"><span id="rank">D</span><span id="combo"></span></div>
@@ -96,12 +96,11 @@ const moves=['hop','wall','parry','assist','kill','death','ability','damage'];
 let ctx, master, enabled=false, timers=[], lastDamageSound=-Infinity;
 const buffers={};
 const cues={
-    dash:['miss',1.42,.92], slide:['scratch',.85,.55], hop:['pluck',1.18,.76],
-    wall:['bong',.92,.85], clean:['select',1,.76], perfect:['confirmation',1.28,.85],
-    miss:['error',.86,.4], damage:['tick',.85,.55], ability:['click',.78,.85],
-    parry:['bong',1.55,1], assist:['select',.83,.75], kill:['scratch',.68,.96],
-    rank:['maximize',1,.9]
+    dash:.58, slide:.47, hop:.55, wall:.64, clean:.48, perfect:.58,
+    miss:.63, damage:.23, ability:.5, parry:.74, assist:.46, kill:.7, rank:.56
 };
+const misses=['miss','miss2','miss3'];
+let missIndex=0;
 function soundOn(on){
     if(on && !ctx){
         ctx=new AudioContext();
@@ -110,12 +109,9 @@ function soundOn(on){
         limiter.threshold.value=-9;
         limiter.ratio.value=12;
         master.connect(limiter).connect(ctx.destination);
-        for(const [name,data] of Object.entries(samples)){
-            const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
-            const view=new DataView(bytes.buffer);
-            const buffer=ctx.createBuffer(1,bytes.length/2,24000);
-            const channel=buffer.getChannelData(0);
-            for(let i=0;i<channel.length;i++) channel[i]=view.getInt16(i*2,true)/32768;
+        for(const [name,data] of Object.entries(renderBank())){
+            const buffer=ctx.createBuffer(1,data.length,24000);
+            buffer.getChannelData(0).set(data);
             buffers[name]=buffer;
         }
     }
@@ -131,10 +127,10 @@ el('volume').oninput=()=>{
 };
 function playCue(event,pan=0,delay=0){
     if(!enabled || !cues[event]) return;
-    const [sample,rate,gain]=cues[event];
+    const sample=event==='miss'?misses[missIndex++%misses.length]:event;
+    const gain=cues[event];
     const source=ctx.createBufferSource(), trim=ctx.createGain();
     source.buffer=buffers[sample];
-    source.playbackRate.value=rate;
     trim.gain.value=gain;
     source.connect(trim);
     if(pan && ctx.createStereoPanner){
