@@ -31,7 +31,13 @@ lab.onload=()=>{
         expect('streak','2 CLEAN IN A ROW');
         press('6');
         expect('score','0 / 350');
-        out.textContent='PASS — dash, jump, wall, streak and reset';
+        const cues=doc.querySelectorAll('#audition button');
+        if(cues.length!==13) throw Error('Expected 13 cues');
+        for(const cue of cues) cue.click();
+        expect('sound','Sound on');
+        by('sound').click();
+        expect('sound','Sound off');
+        out.textContent='PASS — movement, reset and 13 audio controls';
     }catch(e){out.textContent='FAIL — '+e.message}
     finally{delete w.performance.now}
 };
