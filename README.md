@@ -28,3 +28,9 @@ This is an offline simulator. No VPK or live event detection yet. The page uses 
 ## Combat tuning
 
 A confirmed cast earns points even if used for mobility or defense. Pass actual damage dealt by the local player to enemy heroes as `frame(now, "damage", amount)`. Exclude creeps and blocked damage. Damage earns one point per ten HP with a 20-point burst allowance replenishing at ten points per second. Each hit refreshes the chain. A gap of 750 ms starts another damage combo step. Damage ticks do not displace actions in the variety history. One cast can earn both cast and damage points.
+
+## Movement practice
+
+[Open the lab](https://sam-rubyy.github.io/INKLOCK/). Press D for dash jump (420 ms), A or F for left or right wall (320 ms), or S for slide hop (510 ms). Press Space or tap Jump when the marker crosses the band. The targets are experimental simulator values, not measured Deadlock windows. Negative offsets mean early, positive mean late.
+
+Within 20 ms earns PERFECT. Within 65 ms earns CLEAN. Both count toward your streak and award the normal style event (dash 16, wall 18, hop 12). Early, late or missed attempts break only the practice streak. Arrows point away from the wall. Loop repeats the selected drill after 900 ms. Press 6 to reset. Switching tabs cancels practice. The numbered buttons still simulate events directly.

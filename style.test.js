@@ -59,3 +59,30 @@ test('reject missing, invalid or zero hero damage',()=>{
     const f=create();
     for(const n of [undefined,0,-1,Infinity,NaN,'100']) assert.throws(()=>f(0,'damage',n));
 });
+const {createMovementDrill}=create;
+test('dash jump grades include both edges and resolve once',()=>{
+    for(const [delta,label] of [[-66,'EARLY'],[-65,'CLEAN'],[-20,'PERFECT'],[20,'PERFECT'],[21,'CLEAN'],[65,'CLEAN'],[66,'LATE']]){
+        const drill=createMovementDrill();
+        drill.start('dash',1000);
+        const result=drill.check(1420+delta,true);
+        assert.equal(result.label,label);
+        assert.equal(result.award,Math.abs(delta)<=65?'dash':undefined);
+        assert.equal(drill.check(1600,true),undefined);
+    }
+});
+test('wall direction, slide streak, timeout and reset',()=>{
+    const d=createMovementDrill();
+    for(const [index,mode] of ['left','right','slide'].entries()){
+        const a=d.start(mode,index*1000);
+        const r=d.check(a.start+a.target,true);
+        assert.equal(r.streak,index+1);
+        assert.equal(r.arrow,['→','←',undefined][index]);
+        assert.equal(r.award,index===2?'hop':'wall');
+    }
+    d.start('dash',3000);
+    assert.equal(d.check(3659).label,undefined);
+    assert.equal(d.check(3660).streak,0);
+    d.start('slide',4000);
+    d.reset();
+    assert.equal(d.check(4510,true),undefined);
+});

@@ -38,6 +38,24 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 small{display:block;opacity:.7;margin-bottom:5px}
 footer{margin-top:20px;color:#ccc;font-weight:400;line-height:1.5}
 @media(max-width:600px){nav{grid-template-columns:repeat(2,1fr)} header{letter-spacing:0}footer{flex-wrap:wrap}}
+#drill{background:#111;border-left:4px solid var(--paper);padding:14px 16px;margin-bottom:16px}
+#move,#verdict{font:italic 1000 clamp(17px,3vw,24px)/1.2 Arial,sans-serif}
+#streak,#offset{font-size:12px;letter-spacing:1px}
+#rail{position:relative;height:22px;margin:14px 3px;background:repeating-linear-gradient(90deg,#383838 0 1px,transparent 1px 5%),#202020}
+#zone,#needle{position:absolute;height:100%}
+#zone{background:repeating-linear-gradient(-55deg,#efefeb 0 5px,#aaa 5px 7px);left:53.79%;width:19.7%}
+#zone:before{content:'';position:absolute;left:50%;height:100%;border-left:2px solid black}
+#needle{width:4px;left:0;top:-5px;height:32px;background:var(--ink);box-shadow:0 0 0 2px black;transform:translateX(-50%)}
+#verdict{min-height:1.2em}
+#drill[data-result="hit"] #verdict{text-shadow:2px 2px var(--ink)}
+#drill[data-result="miss"] #verdict{color:#ccc}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0 8px}
+#jump{flex:1;background:var(--paper);color:black;letter-spacing:2px}
+#jump:active{transform:translateY(2px)}
+#drill p{font:12px/1.45 monospace;color:#bbb;margin:10px 0 0}
+main{padding:2vh 0}
+section{height:clamp(210px,32vh,340px);margin:14px 0}
+@media(max-width:550px){.pads{grid-template-columns:repeat(2,1fr)}#drill{padding:12px}#streak,#offset{letter-spacing:0}#jump{letter-spacing:0}}
 </style>
 <main>
 <header><span>INKLOCK / <strong>STYLE LAB</strong></span><button id="sound" aria-pressed="false">Sound off</button></header>
@@ -46,6 +64,17 @@ footer{margin-top:20px;color:#ccc;font-weight:400;line-height:1.5}
 <div class="row"><span id="rank">D</span><span id="combo"></span></div>
 <div class="track"><i id="bar"></i></div><i id="hold"></i>
 </article></section>
+<div id="drill" role="group" aria-label="Movement practice">
+<div class="row"><b id="move">DASH JUMP</b><span id="streak">0 CLEAN IN A ROW</span></div>
+<div id="rail"><div id="zone"></div><div id="needle"></div></div>
+<div class="row"><output id="verdict" aria-live="polite">READY</output><span id="offset">420 ms ±65</span></div>
+<div class="pads">
+<button id="dash">D · Dash</button><button id="left">A · Left wall</button>
+<button id="right">F · Right wall</button><button id="slide">S · Slide</button>
+</div>
+<div class="row"><button id="jump">SPACE / JUMP</button><button id="loop" aria-pressed="false">Loop off</button></div>
+<p>Pick a move, then jump as the marker hits the striped band. Practice timings only.</p>
+</div>
 <nav aria-label="Simulate an event"></nav>
 <footer><span>Chain actions within 2.4s. Vary them to build style faster.<br>Offline simulation · no game connection</span><button id="demo">Play combo</button></footer>
 </main>
@@ -91,17 +120,85 @@ function stopDemo(){timers.forEach(clearTimeout);timers=[]}
 moves.forEach((name,i)=>{
     const b=document.createElement('button');
     b.innerHTML='<small>0'+(i+1)+'</small>'+(name==='damage'?'100 DMG':name.toUpperCase());
-    b.onclick=()=>{stopDemo();paint(name)};
+    b.onclick=()=>{stopDemo();if(name==="death") cancelDrill();paint(name)};
     document.querySelector('nav').append(b);
 });
+const drill=createMovementDrill();
+const shortcuts={d:'dash',a:'left',f:'right',s:'slide'};
+let mode='dash', looping=false, running=false, restart;
+function cancelDrill(){
+    clearTimeout(restart);
+    drill.reset();
+    running=looping=false;
+    el('loop').textContent='Loop off';
+    el('loop').setAttribute('aria-pressed','false');
+    el('streak').textContent='0 CLEAN IN A ROW';
+    el('verdict').textContent='READY';
+    el('needle').style.left='0%';
+    el('drill').setAttribute('data-result','idle');
+    el('offset').textContent='Pick a move';
+}
+function startDrill(next){
+    if(running) return;
+    stopDemo();
+    clearTimeout(restart);
+    mode=next;
+    running=true;
+    const a=drill.start(mode,performance.now());
+    el('move').textContent=a.name+(a.arrow?' '+a.arrow:'');
+    el('drill').setAttribute('data-result','active');
+    el('zone').style.left=100*(a.target-a.window)/a.duration+'%';
+    el('zone').style.width=200*a.window/a.duration+'%';
+    el('needle').style.left='0%';
+    el('offset').textContent=a.target+' ms ±'+a.window;
+    el('verdict').textContent='TIME IT';
+}
+function updateDrill(pressed=false){
+    if(!running) return;
+    const a=drill.check(performance.now(),pressed);
+    el('needle').style.left=100*a.progress+'%';
+    if(!a.label) return;
+    running=false;
+    el('drill').setAttribute('data-result',a.success?'hit':'miss');
+    const direction=a.success && a.arrow?'  '+a.arrow:'';
+    el('verdict').textContent=a.label+direction;
+    el('offset').textContent=a.label==='MISS'?'No jump':(a.delta>0?'+':'')+Math.round(a.delta)+' ms';
+    el('streak').textContent=a.streak+' CLEAN IN A ROW';
+    if(a.award) paint(a.award);
+    if(a.success && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const x=a.mode==='left'?28:a.mode==='right'?-12:0;
+        el('verdict').animate([{transform:'translate(0,0)'},{transform:'translate('+x+'px,-5px)',offset:.35},{transform:'translate(0,0)'}],220);
+    }
+    if(looping) restart=setTimeout(()=>startDrill(mode),900);
+}
+for(const id of Object.values(shortcuts)) el(id).onclick=()=>startDrill(id);
+document.onvisibilitychange=()=>{
+    if(document.hidden){stopDemo();cancelDrill()}
+};
+el('loop').onclick=()=>{
+    looping=!looping;
+    el('loop').setAttribute('aria-pressed',String(looping));
+    el('loop').textContent=looping?'Loop on':'Loop off';
+    if(!looping) clearTimeout(restart);
+    else if(!running) startDrill(mode);
+};
+el('jump').onpointerdown=e=>{if(e.button===0) updateDrill(true)};
+el('jump').onclick=e=>{if(e.detail===0) updateDrill(true)};
 document.onkeydown=e=>{
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(e.key===' ' && (running || looping)){
+        e.preventDefault();
+        if(!e.repeat) updateDrill(true);
+        return;
+    }
+    if(!e.repeat && shortcuts[e.key.toLowerCase()]) startDrill(shortcuts[e.key.toLowerCase()]);
     if(!e.repeat && /^[1-8]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey)
         document.querySelectorAll('nav button')[Number(e.key)-1].click();
 };
 el('demo').onclick=()=>{
-    stopDemo();paint('death');
+    stopDemo();cancelDrill();paint('death');
     timers=[0,1,6,7,2,4,3,0,1,6,7,2,4,3,0,1,2,4].map((n,i)=>setTimeout(()=>paint(moves[n]),i*360));
 };
-function tick(){paint();requestAnimationFrame(tick)}
+function tick(){updateDrill();paint();requestAnimationFrame(tick)}
 tick();
 </script></html>
