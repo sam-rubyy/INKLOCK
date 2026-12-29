@@ -1,6 +1,6 @@
 # INKLOCK • Style lab
 
-A local prototype for a reactive Deadlock HUD. Open index.html in a modern browser with the panorama folder beside it. No install, network access or game changes. Click Play combo or use keys 1–8. Sound is optional and uses short synthesized impacts.
+A local prototype for a reactive Deadlock HUD. Open index.html in a modern browser with samples.js and the panorama folder beside it. No install, network access or game changes. Click Play combo or use keys 1–8. Open Sound check to preview 13 event cues and adjust volume. Sound starts muted. See [audio credits](AUDIO.md).
 
 | Key | Simulated event | Base points |
 | --- | --- | --- |

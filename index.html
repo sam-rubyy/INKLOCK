@@ -56,9 +56,19 @@ footer{margin-top:20px;color:#ccc;font-weight:400;line-height:1.5}
 main{padding:2vh 0}
 section{height:clamp(210px,32vh,340px);margin:14px 0}
 @media(max-width:550px){.pads{grid-template-columns:repeat(2,1fr)}#drill{padding:12px}#streak,#offset{letter-spacing:0}#jump{letter-spacing:0}}
+details{margin-top:12px;padding:10px 0;border-top:1px solid #555}
+summary{cursor:pointer;letter-spacing:1px}
+#volume{accent-color:var(--ink);max-width:40vw}
+#audition{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#audition button{font-size:12px;padding:10px}
+details label{margin:12px 0}
 </style>
 <main>
-<header><span>INKLOCK / <strong>STYLE LAB</strong> <small style="display:inline">M02</small></span><button id="sound" aria-pressed="false">Sound off</button></header>
+<header><span>INKLOCK / <strong>STYLE LAB</strong> <small style="display:inline">M03</small></span><button id="sound" aria-pressed="false">Sound off</button></header>
+<details><summary>Sound check · Preview effects</summary>
+<label class="row">Volume <input type="range" id="volume" min="0" max="100" value="45"><span id="level">45%</span></label>
+<small>Tap a cue to enable sound and preview it without scoring.</small>
+<div id="audition"></div><small>Effects by Kenney · CC0</small></details>
 <section><article>
 <div class="row"><span id="tag">READY</span><span id="score"></span></div>
 <div class="row"><span id="rank">D</span><span id="combo"></span></div>
@@ -78,28 +88,71 @@ section{height:clamp(210px,32vh,340px);margin:14px 0}
 <nav aria-label="Simulate an event"></nav>
 <footer><span>Chain actions within 2.4s. Vary them to build style faster.<br>Offline simulation · no game connection</span><button id="demo">Play combo</button></footer>
 </main>
+<script src="samples.js"></script>
 <script src="panorama/scripts/inklock.js"></script>
 <script>
 const el=id=>document.getElementById(id), frame=createInklock();
 const moves=['hop','wall','parry','assist','kill','death','ability','damage'];
-let ctx, enabled=false, timers=[];
-el('sound').onclick=()=>{
-    ctx ||= new AudioContext();
-    ctx.resume();
-    enabled=!enabled;
+let ctx, master, enabled=false, timers=[], lastDamageSound=-Infinity;
+const buffers={};
+const cues={
+    dash:['miss',1.42,.92], slide:['scratch',.85,.55], hop:['pluck',1.18,.76],
+    wall:['bong',.92,.85], clean:['select',1,.76], perfect:['confirmation',1.28,.85],
+    miss:['error',.86,.4], damage:['tick',.85,.55], ability:['click',.78,.85],
+    parry:['bong',1.55,1], assist:['select',.83,.75], kill:['scratch',.68,.96],
+    rank:['maximize',1,.9]
+};
+function soundOn(on){
+    if(on && !ctx){
+        ctx=new AudioContext();
+        master=ctx.createGain();
+        const limiter=ctx.createDynamicsCompressor();
+        limiter.threshold.value=-9;
+        limiter.ratio.value=12;
+        master.connect(limiter).connect(ctx.destination);
+        for(const [name,data] of Object.entries(samples)){
+            const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+            const view=new DataView(bytes.buffer);
+            const buffer=ctx.createBuffer(1,bytes.length/2,24000);
+            const channel=buffer.getChannelData(0);
+            for(let i=0;i<channel.length;i++) channel[i]=view.getInt16(i*2,true)/32768;
+            buffers[name]=buffer;
+        }
+    }
+    if(on) ctx.resume();
+    enabled=on;
+    el('volume').oninput();
     el('sound').textContent=enabled?'Sound on':'Sound off';
     el('sound').setAttribute('aria-pressed',enabled);
-};
-function hit(index){
-    const osc=ctx.createOscillator(), amp=ctx.createGain(), t=ctx.currentTime;
-    osc.frequency.value=230+index*90;
-    osc.frequency.exponentialRampToValueAtTime(75,t+.075);
-    amp.gain.value=.095;
-    amp.gain.exponentialRampToValueAtTime(.001,t+.09);
-    osc.connect(amp).connect(ctx.destination);
-    osc.start();osc.stop(t+.1);
 }
-function paint(action){
+el('volume').oninput=()=>{
+    el('level').textContent=el('volume').value+'%';
+    if(master) master.gain.value=enabled?Number(el('volume').value)/100:0;
+};
+function playCue(event,pan=0,delay=0){
+    if(!enabled || !cues[event]) return;
+    const [sample,rate,gain]=cues[event];
+    const source=ctx.createBufferSource(), trim=ctx.createGain();
+    source.buffer=buffers[sample];
+    source.playbackRate.value=rate;
+    trim.gain.value=gain;
+    source.connect(trim);
+    if(pan && ctx.createStereoPanner){
+        const p=ctx.createStereoPanner();
+        p.pan.value=pan;
+        trim.connect(p).connect(master);
+    }else trim.connect(master);
+    source.start(ctx.currentTime+delay);
+}
+el('sound').onclick=()=>{soundOn(!enabled);playCue('clean')};
+for(const name of Object.keys(cues)){
+    const button=document.createElement('button');
+    button.textContent=name.toUpperCase();
+    button.onclick=()=>{soundOn(true);playCue(name)};
+    el('audition').append(button);
+}
+let previousGrade=0;
+function paint(action,drillHit=false){
     const s=frame(performance.now(),action,action==='damage'?100:undefined);
     document.body.style.setProperty('--ink',['#ff536c','#ff8551','#ffc654','#65f6d2','#52dafa','#d39bff','#ff55ae'][s.index]);
     document.body.style.setProperty('--burst',.7+s.index*.1);
@@ -108,10 +161,18 @@ function paint(action){
     el('combo').textContent='×'+s.combo;
     el('bar').style.transform='scaleX('+s.progress+')';
     el('hold').style.transform='scaleX('+s.hold+')';
+    if(action && !drillHit && (s.gain>0 || s.score===350)){
+        if(action!=='damage' || ctx && ctx.currentTime-lastDamageSound>=.12){
+            playCue(action);
+            if(action==='damage' && ctx) lastDamageSound=ctx.currentTime;
+        }
+    }
+    if(s.index>previousGrade) playCue('rank',0,.07);
+    previousGrade=s.index;
     if(!s.combo) el('tag').textContent=s.score?'DECAY':'READY';
     else if(action && s.gain>0){
         el('tag').textContent=action.toUpperCase()+' +'+Math.round(s.gain);
-        if(enabled) hit(s.index);
+
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
             el('rank').animate([{transform:'scale(1.08)'},{transform:'scale(1)'}],160);
     }
@@ -147,6 +208,7 @@ function startDrill(next){
     stopDemo();
     clearTimeout(restart);
     mode=next;
+    playCue(mode==='slide'?'slide':'dash');
     running=true;
     const a=drill.start(mode,performance.now());
     el('move').textContent=a.name+(a.arrow?' '+a.arrow:'');
@@ -168,7 +230,11 @@ function updateDrill(pressed=false){
     el('verdict').textContent=a.label+direction;
     el('offset').textContent=a.label==='MISS'?'No jump':(a.delta>0?'+':'')+Math.round(a.delta)+' ms';
     el('streak').textContent=a.streak+' CLEAN IN A ROW';
-    if(a.award) paint(a.award);
+    if(a.award){
+        if(a.award==='wall') playCue('wall',a.mode==='left' ? .55:-.55);
+        playCue(a.label.toLowerCase(),0,a.award==='wall' ? .035:0);
+        paint(a.award,true);
+    }else playCue('miss');
     if(a.success && !matchMedia('(prefers-reduced-motion: reduce)').matches){
         const x=a.mode==='left'?28:a.mode==='right'?-12:0;
         el('verdict').animate([{transform:'translate(0,0)'},{transform:'translate('+x+'px,-5px)',offset:.35},{transform:'translate(0,0)'}],220);

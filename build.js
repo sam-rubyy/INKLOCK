@@ -1,6 +1,8 @@
 const fs=require('node:fs');
 function bundle(){
-    const html=fs.readFileSync('index.html','utf8');
+    let html=fs.readFileSync('index.html','utf8');
+    const bank=fs.readFileSync('samples.js','utf8');
+    html=html.replace('<script src="samples.js"></script>',()=>'<script>'+bank+'</script>');
     const src='panorama/scripts/inklock.js';
     const tag='<script src="'+src+'"></script>';
     const engine=fs.readFileSync(src,'utf8');
