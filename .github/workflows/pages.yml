@@ -1,4 +1,4 @@
-name: Style Lab Pages
+name: Style Lab checks
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: style-lab-checks
   cancel-in-progress: false
 jobs:
   test:
@@ -28,21 +28,9 @@ jobs:
           curl -sf --retry 5 --retry-connrefused http://127.0.0.1:8765/smoke.html >/dev/null
           google-chrome --headless --disable-gpu --virtual-time-budget=3000 --dump-dom http://127.0.0.1:8765/smoke.html > result.html
           grep -F '<h1 id="result">PASS' result.html
-      - uses: actions/upload-pages-artifact@v4
+      # GitHub Pages publishes the gh-pages branch via its own protected workflow.
+      - uses: actions/upload-artifact@v6
         with:
+          name: style-lab
           path: _site
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: test
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-      contents: read
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/configure-pages@v5
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          if-no-files-found: error
