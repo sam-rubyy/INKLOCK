@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INKLOCK • Style lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#13121b;color:#faf1db;font:700 14px monospace;--ink:#ff4560}
+main{width:min(840px,94%);margin:auto;padding:6vh 0}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{letter-spacing:2px}strong{color:var(--ink)}
+section{margin:24px 0;overflow:hidden;display:grid;place-items:center;height:clamp(260px,48vh,480px);position:relative;
+background:radial-gradient(#151321 1px,transparent 1.6px) 0 0/6px 6px,linear-gradient(125deg,#302a45,#635274 60%,#242234)}
+section:before{content:'';position:absolute;inset:6%;background:var(--ink);clip-path:polygon(0 70%,38% 42%,5% 40%,48% 34%,56% 0,57% 34%,99% 10%,74% 48%,100% 49%,60% 67%,48% 100%,45% 68%,0 93%,21% 64%);transform:scale(var(--burst,.7));transition:transform .2s}
+article{position:relative;width:min(80%,410px);padding:14px 20px;background:#12121a;box-shadow:7px 7px #fff0cb;transform:rotate(-5deg) skew(-9deg)}
+#rank{font:1000 italic clamp(64px,13vw,110px)/1 Arial,sans-serif;letter-spacing:-.08em;color:var(--ink);text-shadow:3px 3px #fff0cb}
+#combo{font:italic 900 32px Arial}#tag{background:#fff0cb;color:#171421;padding:4px 9px}
+.track{background:#393443;margin-top:10px;height:11px}i{display:block;height:100%;background:var(--ink);transform-origin:left}
+#hold{height:3px;background:white;margin-top:6px}
+button{background:#252334;color:inherit;font:inherit;padding:13px 10px;border:1px solid #58526c;cursor:pointer;touch-action:manipulation}
+button:hover,button:active,button[aria-pressed=true]{color:#12121a;background:#66f5dd}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+small{display:block;opacity:.7;margin-bottom:5px}
+footer{margin-top:20px;color:#ccc5df;font-weight:400;line-height:1.5}
+@media(max-width:600px){nav{grid-template-columns:repeat(3,1fr)} header{letter-spacing:0}footer{flex-wrap:wrap}}
+</style>
+<main>
+<header><span>INKLOCK / <strong>STYLE LAB</strong></span><button id="sound" aria-pressed="false">Sound off</button></header>
+<section><article>
+<div class="row"><span id="tag">READY</span><span id="score"></span></div>
+<div class="row"><span id="rank">D</span><span id="combo"></span></div>
+<div class="track"><i id="bar"></i></div><i id="hold"></i>
+</article></section>
+<nav aria-label="Simulate an event"></nav>
+<footer><span>Chain actions within 2.4s. Vary them to build style faster.<br>Offline simulation · no game connection</span><button id="demo">Play combo</button></footer>
+</main>
+<script src="panorama/scripts/inklock.js"></script>
+<script>
+const el=id=>document.getElementById(id), frame=createInklock();
+const moves=['hop','wall','parry','assist','kill','death'];
+let ctx, enabled=false, timers=[];
+el('sound').onclick=()=>{
+    ctx ||= new AudioContext();
+    ctx.resume();
+    enabled=!enabled;
+    el('sound').textContent=enabled?'Sound on':'Sound off';
+    el('sound').setAttribute('aria-pressed',enabled);
+};
+function hit(index){
+    const osc=ctx.createOscillator(), amp=ctx.createGain(), t=ctx.currentTime;
+    osc.frequency.value=230+index*90;
+    osc.frequency.exponentialRampToValueAtTime(75,t+.075);
+    amp.gain.value=.095;
+    amp.gain.exponentialRampToValueAtTime(.001,t+.09);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start();osc.stop(t+.1);
+}
+function paint(action){
+    const s=frame(performance.now(),action);
+    document.body.style.setProperty('--ink',['#ff536c','#ff8551','#ffc654','#65f6d2','#52dafa','#d39bff','#ff55ae'][s.index]);
+    document.body.style.setProperty('--burst',.7+s.index*.1);
+    el('rank').textContent=s.rank;
+    el('score').textContent=Math.floor(s.score)+' / 350';
+    el('combo').textContent='×'+s.combo;
+    el('bar').style.transform='scaleX('+s.progress+')';
+    el('hold').style.transform='scaleX('+s.hold+')';
+    if(!s.combo) el('tag').textContent=s.score?'DECAY':'READY';
+    else if(action){
+        el('tag').textContent=action.toUpperCase()+' +'+Math.round(s.gain);
+        if(enabled) hit(s.index);
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+            el('rank').animate([{transform:'scale(1.2)'},{transform:'scale(1)'}],160);
+    }
+}
+function stopDemo(){timers.forEach(clearTimeout);timers=[]}
+moves.forEach((name,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<small>0'+(i+1)+'</small>'+name.toUpperCase();
+    b.onclick=()=>{stopDemo();paint(name)};
+    document.querySelector('nav').append(b);
+});
+document.onkeydown=e=>{
+    if(!e.repeat && /^[1-6]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey)
+        document.querySelectorAll('nav button')[Number(e.key)-1].click();
+};
+el('demo').onclick=()=>{
+    stopDemo();paint('death');
+    timers=[0,1,2,4,3,0,1,2,4,3,0,1,2,4].map((n,i)=>setTimeout(()=>paint(moves[n]),i*360));
+};
+function tick(){paint();requestAnimationFrame(tick)}
+tick();
+</script></html>
