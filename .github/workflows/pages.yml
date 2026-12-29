@@ -19,11 +19,15 @@ jobs:
         with:
           node-version: 24
       - run: node --test
-      - name: Stage the browser lab
+      - run: node build.js
+      - name: Check movement bindings in Chrome
         run: |
-          mkdir -p _site/panorama/scripts
-          cp index.html _site/
-          cp panorama/scripts/inklock.js _site/panorama/scripts/
+          python3 -m http.server 8765 --directory _site --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -sf --retry 5 --retry-connrefused http://127.0.0.1:8765/smoke.html >/dev/null
+          google-chrome --headless --disable-gpu --virtual-time-budget=3000 --dump-dom http://127.0.0.1:8765/smoke.html > result.html
+          grep -F '<h1 id="result">PASS' result.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

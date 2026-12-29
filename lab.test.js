@@ -1,25 +1,31 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
+const bundle = require('./build');
 test('lab controls, combo demo and reset with simulated DOM',()=>{
+    const html=bundle();
+    assert.ok(!html.includes('<script src='));
     const nodes={}, buttons=[], timers=[];
+    const ids=new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]));
     let now=0;
     const document = {
         body:{style:{setProperty(){}}},
-        getElementById:id=>nodes[id] ||= {style:{},animate(){},setAttribute(){}},
+        getElementById:id=>ids.has(id) ? (nodes[id] ||= {style:{},animate(){},setAttribute(){}}) : null,
         createElement:()=>({click(){this.onclick()}}),
         querySelector:()=>({append:b=>buttons.push(b)}),
         querySelectorAll:()=>buttons
     };
     const env=vm.createContext({document,performance:{now:()=>now},matchMedia:()=>({matches:false}),
         requestAnimationFrame(){},setTimeout(fn,t){timers.push([fn,t])},clearTimeout(){}});
-    const read=file=>fs.readFileSync(file,'utf8');
-    const html=read('index.html');
-    vm.runInContext(read(html.match(/script src="([^"]+)"/)[1]),env);
-    vm.runInContext(html.split('<script>')[1].split('</script>')[0],env);
+    for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(script[1],env);
+    nodes.dash.onclick();
+    assert.equal(nodes.verdict.textContent,'TIME IT');
+    now+=420;
+    nodes.jump.onclick({detail:1});
+    assert.equal(nodes.verdict.textContent,'PERFECT');
+    assert.equal(nodes.score.textContent,'16 / 350');
     nodes.demo.onclick();
-    for(const [fn,t] of timers){now=t;fn()}
+    for(const [fn,t] of timers){now=420+t;fn()}
     assert.equal(nodes.rank.textContent,'SSS');
     document.onkeydown({key:'6'});
     assert.equal(nodes.rank.textContent,'D');

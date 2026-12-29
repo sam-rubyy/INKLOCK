@@ -58,7 +58,7 @@ section{height:clamp(210px,32vh,340px);margin:14px 0}
 @media(max-width:550px){.pads{grid-template-columns:repeat(2,1fr)}#drill{padding:12px}#streak,#offset{letter-spacing:0}#jump{letter-spacing:0}}
 </style>
 <main>
-<header><span>INKLOCK / <strong>STYLE LAB</strong></span><button id="sound" aria-pressed="false">Sound off</button></header>
+<header><span>INKLOCK / <strong>STYLE LAB</strong> <small style="display:inline">M02</small></span><button id="sound" aria-pressed="false">Sound off</button></header>
 <section><article>
 <div class="row"><span id="tag">READY</span><span id="score"></span></div>
 <div class="row"><span id="rank">D</span><span id="combo"></span></div>
@@ -67,7 +67,7 @@ section{height:clamp(210px,32vh,340px);margin:14px 0}
 <div id="drill" role="group" aria-label="Movement practice">
 <div class="row"><b id="move">DASH JUMP</b><span id="streak">0 CLEAN IN A ROW</span></div>
 <div id="rail"><div id="zone"></div><div id="needle"></div></div>
-<div class="row"><output id="verdict" aria-live="polite">READY</output><span id="offset">420 ms ±65</span></div>
+<div class="row"><output id="verdict" aria-live="polite">LOADING</output><span id="offset">420 ms ±65</span></div>
 <div class="pads">
 <button id="dash">D · Dash</button><button id="left">A · Left wall</button>
 <button id="right">F · Right wall</button><button id="slide">S · Slide</button>
@@ -123,6 +123,10 @@ moves.forEach((name,i)=>{
     b.onclick=()=>{stopDemo();if(name==="death") cancelDrill();paint(name)};
     document.querySelector('nav').append(b);
 });
+if(typeof createMovementDrill!=='function'){
+    el('verdict').textContent='RELOAD NEEDED';
+    el('offset').textContent='Refresh the lab';
+}
 const drill=createMovementDrill();
 const shortcuts={d:'dash',a:'left',f:'right',s:'slide'};
 let mode='dash', looping=false, running=false, restart;
@@ -182,11 +186,15 @@ el('loop').onclick=()=>{
     if(!looping) clearTimeout(restart);
     else if(!running) startDrill(mode);
 };
-el('jump').onpointerdown=e=>{if(e.button===0) updateDrill(true)};
-el('jump').onclick=e=>{if(e.detail===0) updateDrill(true)};
+// Pointer down scores immediately. A follow-up click is harmless once resolved.
+el('jump').onpointerdown=e=>{if(e.button===0 && running) updateDrill(true)};
+el('jump').onclick=()=>{
+    if(running) updateDrill(true);
+    else if(!looping && el('verdict').textContent==='READY') startDrill(mode);
+};
 document.onkeydown=e=>{
     if(e.ctrlKey || e.metaKey || e.altKey) return;
-    if(e.key===' ' && (running || looping)){
+    if((e.key===' ' || e.code==='Space') && (running || looping)){
         e.preventDefault();
         if(!e.repeat) updateDrill(true);
         return;
@@ -199,6 +207,7 @@ el('demo').onclick=()=>{
     stopDemo();cancelDrill();paint('death');
     timers=[0,1,6,7,2,4,3,0,1,6,7,2,4,3,0,1,2,4].map((n,i)=>setTimeout(()=>paint(moves[n]),i*360));
 };
+el('verdict').textContent='READY';
 function tick(){updateDrill();paint();requestAnimationFrame(tick)}
 tick();
 </script></html>

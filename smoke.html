@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>INKLOCK movement check</title>
+<h1 id="result">Checking movement controls…</h1>
+<iframe title="Style Lab" width="900" height="900" src="./index.html"></iframe>
+<script>
+const lab=document.querySelector('iframe');
+lab.onload=()=>{
+    const out=document.getElementById('result');
+    const w=lab.contentWindow;
+    try{
+        const doc=w.document;
+        const by=id=>doc.getElementById(id);
+        function expect(id,value){
+            if(by(id).textContent!==value) throw Error(id+' expected '+value+' got '+by(id).textContent);
+        }
+        // Exercise real DOM bindings without relying on timer precision.
+        let now=w.performance.now()+100;
+        Object.defineProperty(w.performance,'now',{configurable:true,value:()=>now});
+        by('dash').click();
+        expect('verdict','TIME IT');
+        now+=420;
+        by('jump').click();
+        expect('verdict','PERFECT');
+        expect('score','16 / 350');
+        const press=key=>doc.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));
+        press('a');
+        now+=320;
+        press(' ');
+        expect('score','34 / 350');
+        expect('streak','2 CLEAN IN A ROW');
+        press('6');
+        expect('score','0 / 350');
+        out.textContent='PASS — dash, jump, wall, streak and reset';
+    }catch(e){out.textContent='FAIL — '+e.message}
+    finally{delete w.performance.now}
+};
+</script>

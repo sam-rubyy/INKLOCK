@@ -34,3 +34,5 @@ A confirmed cast earns points even if used for mobility or defense. Pass actual 
 [Open the lab](https://sam-rubyy.github.io/INKLOCK/). Press D for dash jump (420 ms), A or F for left or right wall (320 ms), or S for slide hop (510 ms). Press Space or tap Jump when the marker crosses the band. The targets are experimental simulator values, not measured Deadlock windows. Negative offsets mean early, positive mean late.
 
 Within 20 ms earns PERFECT. Within 65 ms earns CLEAN. Both count toward your streak and award the normal style event (dash 16, wall 18, hop 12). Early, late or missed attempts break only the practice streak. Arrows point away from the wall. Loop repeats the selected drill after 900 ms. Press 6 to reset. Switching tabs cancels practice. The numbered buttons still simulate events directly.
+
+Run `node build.js` to produce a self-contained _site/index.html with matching UI and engine. Serve _site over HTTP and open smoke.html for a deterministic browser check of Dash, Jump, wall timing and reset.
