@@ -10,25 +10,23 @@ body{margin:0;--black:#0a0a0a;--paper:#efefeb;--ink:#ff305c;
 main{width:min(840px,94%);margin:auto;padding:6vh 0}
 header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{letter-spacing:2px}
-strong{display:inline-block;transform:rotate(-3deg);padding:3px 6px;
+strong{display:inline-block;padding:3px 6px;
     background:var(--paper);color:black;box-shadow:2px 2px var(--ink)}
 section{margin:24px 0;overflow:hidden;display:grid;place-items:center;
     height:clamp(260px,48vh,480px);position:relative;isolation:isolate;
-    background:radial-gradient(#151515 1.5px,transparent 1.9px) 0 0/6px 6px,
+    background:radial-gradient(#151515 1.6px,transparent 1.95px) 0 0/10px 10px,
     repeating-conic-gradient(from 14deg at 48% 51%,transparent 0 7deg,#111 7.2deg 7.7deg,transparent 8deg 13deg,#111 13.2deg 13.4deg),
-    linear-gradient(145deg,#555,var(--paper) 32% 68%,#666);
+    var(--paper);
     clip-path:polygon(0 3%,27% 0,26% 1%,87% 0,100% 2%,99% 63%,100% 62%,100% 98%,70% 100%,71% 99%,0 100%)}
 section:before{content:'';position:absolute;inset:0;background:var(--black);
     clip-path:polygon(0 80%,31% 45%,1% 49%,26% 38%,3% 14%,38% 34%,33% 5%,45% 30%,61% 0,57% 34%,100% 7%,78% 37%,100% 33%,74% 49%,100% 71%,70% 62%,90% 93%,60% 68%,48% 100%,45% 68%,22% 99%,31% 72%,0 93%,21% 64%);
     transform:scale(var(--burst,.7));transition:transform .2s}
-section:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.25;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='0 1'/%3E%3CfeFuncG type='discrete' tableValues='0 1'/%3E%3CfeFuncB type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h170v170H0z'/%3E%3C/svg%3E")}
 article{position:relative;width:min(84%,410px);padding:17px;background:var(--black);
-    box-shadow:3px 4px var(--paper),7px 6px black;transform:rotate(-5deg) skew(-9deg)}
+    box-shadow:3px 4px var(--paper),7px 6px black;transform:none}
 #rank{font:italic 1000 clamp(56px,17vw,112px)/1.15 'Arial Black',Arial,sans-serif;
-    letter-spacing:-.085em;color:white;text-shadow:2px 2px black,5px 4px var(--ink)}
+    letter-spacing:-.085em;color:white;text-shadow:2px 2px black,4px 3px var(--ink)}
 #combo{font:italic 900 clamp(20px,5vw,32px) Arial}
-#tag{background:var(--paper);color:black;padding:4px 9px;transform:rotate(3deg)}
+#tag{background:var(--paper);color:black;padding:4px 9px;transform:skew(-7deg)}
 .track{background:repeating-linear-gradient(120deg,#555 0 2px,#222 2px 5px);margin-top:10px;height:11px}
 i{display:block;height:100%;background:var(--paper);transform-origin:left}
 #hold{height:2px;background:var(--ink);margin-top:6px}
@@ -36,10 +34,10 @@ button{background:#171717;color:inherit;font:inherit;padding:13px 10px;border:1p
 button:hover,button:active,button[aria-pressed=true]{color:black;background:white;box-shadow:3px 3px var(--ink)}
 button:focus-visible{outline:2px dashed white;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){section:before{transition:none}}
-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 small{display:block;opacity:.7;margin-bottom:5px}
 footer{margin-top:20px;color:#ccc;font-weight:400;line-height:1.5}
-@media(max-width:600px){nav{grid-template-columns:repeat(3,1fr)} header{letter-spacing:0}footer{flex-wrap:wrap}}
+@media(max-width:600px){nav{grid-template-columns:repeat(2,1fr)} header{letter-spacing:0}footer{flex-wrap:wrap}}
 </style>
 <main>
 <header><span>INKLOCK / <strong>STYLE LAB</strong></span><button id="sound" aria-pressed="false">Sound off</button></header>
@@ -54,7 +52,7 @@ footer{margin-top:20px;color:#ccc;font-weight:400;line-height:1.5}
 <script src="panorama/scripts/inklock.js"></script>
 <script>
 const el=id=>document.getElementById(id), frame=createInklock();
-const moves=['hop','wall','parry','assist','kill','death'];
+const moves=['hop','wall','parry','assist','kill','death','ability','damage'];
 let ctx, enabled=false, timers=[];
 el('sound').onclick=()=>{
     ctx ||= new AudioContext();
@@ -73,7 +71,7 @@ function hit(index){
     osc.start();osc.stop(t+.1);
 }
 function paint(action){
-    const s=frame(performance.now(),action);
+    const s=frame(performance.now(),action,action==='damage'?100:undefined);
     document.body.style.setProperty('--ink',['#ff536c','#ff8551','#ffc654','#65f6d2','#52dafa','#d39bff','#ff55ae'][s.index]);
     document.body.style.setProperty('--burst',.7+s.index*.1);
     el('rank').textContent=s.rank;
@@ -82,27 +80,27 @@ function paint(action){
     el('bar').style.transform='scaleX('+s.progress+')';
     el('hold').style.transform='scaleX('+s.hold+')';
     if(!s.combo) el('tag').textContent=s.score?'DECAY':'READY';
-    else if(action){
+    else if(action && s.gain>0){
         el('tag').textContent=action.toUpperCase()+' +'+Math.round(s.gain);
         if(enabled) hit(s.index);
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-            el('rank').animate([{transform:'scale(1.2)'},{transform:'scale(1)'}],160);
+            el('rank').animate([{transform:'scale(1.08)'},{transform:'scale(1)'}],160);
     }
 }
 function stopDemo(){timers.forEach(clearTimeout);timers=[]}
 moves.forEach((name,i)=>{
     const b=document.createElement('button');
-    b.innerHTML='<small>0'+(i+1)+'</small>'+name.toUpperCase();
+    b.innerHTML='<small>0'+(i+1)+'</small>'+(name==='damage'?'100 DMG':name.toUpperCase());
     b.onclick=()=>{stopDemo();paint(name)};
     document.querySelector('nav').append(b);
 });
 document.onkeydown=e=>{
-    if(!e.repeat && /^[1-6]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey)
+    if(!e.repeat && /^[1-8]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey)
         document.querySelectorAll('nav button')[Number(e.key)-1].click();
 };
 el('demo').onclick=()=>{
     stopDemo();paint('death');
-    timers=[0,1,2,4,3,0,1,2,4,3,0,1,2,4].map((n,i)=>setTimeout(()=>paint(moves[n]),i*360));
+    timers=[0,1,6,7,2,4,3,0,1,6,7,2,4,3,0,1,2,4].map((n,i)=>setTimeout(()=>paint(moves[n]),i*360));
 };
 function tick(){paint();requestAnimationFrame(tick)}
 tick();

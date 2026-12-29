@@ -1,13 +1,18 @@
 // Shared by Panorama and the offline lab. All timestamps are milliseconds.
 function createInklock() {
     const ranks = ['D','C','B','A','S','SS','SSS'];
-    const points = {hop:12, wall:18, parry:32, assist:25, kill:45};
+    const points = {hop:12, wall:18, parry:32, assist:25, kill:45, ability:8};
     let lastTime = 0, lastEvent = -Infinity, score = 0, combo = 0;
     let recent = [], lastByType = {};
-    function frame(now, action) {
+    // Burst allowance in style points. Refill continuously at 10 points/sec.
+    let budget = 20, lastDamage = -Infinity;
+    function frame(now, action, amount) {
         if (!Number.isFinite(now) || now < lastTime) throw Error('Expected monotonic milliseconds');
-        if (action !== undefined && action !== 'death' &&
+        if (action !== undefined && action !== 'death' && action !== 'damage' &&
             !Object.prototype.hasOwnProperty.call(points,action)) throw Error('Unknown event');
+        if (action === 'damage' && (!Number.isFinite(amount) || amount <= 0))
+            throw Error('Expected positive damage dealt to enemy heroes');
+        budget = Math.min(20, budget + (now-lastTime)*0.01);
         const elapsed = now - Math.max(lastTime,lastEvent + 2400);
         score = Math.max(0,score - Math.max(0,elapsed)*0.022);
         lastTime = now;
@@ -19,7 +24,16 @@ function createInklock() {
         let gain = 0;
         if (action === 'death') {
             score = 0;
-            lastEvent = -Infinity;
+            lastEvent = lastDamage = -Infinity;
+            budget = 20;
+        } else if (action === 'damage') {
+            const credit = Math.min(amount/10, budget);
+            budget -= credit;
+            gain = Math.min(350-score,credit);
+            score += gain;
+            // Continuous hits keep the chain alive without inflating combo count.
+            if (now-lastDamage >= 750) combo++;
+            lastEvent = lastDamage = now;
         } else if (action && (lastByType[action] === undefined || now-lastByType[action] >= 150)) {
             const repeats = recent.filter(x => x === action).length;
             gain = Math.min(350-score, Math.round(points[action] / (1 + repeats)));

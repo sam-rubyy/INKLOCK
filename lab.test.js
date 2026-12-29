@@ -25,4 +25,7 @@ test('lab controls, combo demo and reset with simulated DOM',()=>{
     assert.equal(nodes.rank.textContent,'D');
     buttons[0].click();
     assert.equal(nodes.combo.textContent,'×1');
+    document.onkeydown({key:"7"});
+    document.onkeydown({key:"8"});
+    assert.equal(nodes.score.textContent,"30 / 350");
 });

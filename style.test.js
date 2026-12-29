@@ -35,3 +35,27 @@ test('reject invalid inputs',()=>{
     assert.throws(()=>f(NaN));
     assert.throws(()=>f(6,'constructor'));
 });
+test('ability casts earn style independently of damage and have diminishing returns',()=>{
+    const f=create();
+    assert.equal(f(0,'ability').gain,8);
+    assert.equal(f(100,'ability').gain,0);
+    assert.equal(f(100,'damage',100).score,18);
+    assert.equal(f(200,'ability').gain,4);
+});
+test('bleed ticks and pellets share a damage budget and one combo step',()=>{
+    const f=create();
+    for(let i=0;i<10;i++) f(0,'damage',10);
+    assert.equal(f(0).score,10);
+    assert.equal(f(0,'damage',400).score,20);
+    for(let i=1;i<=10;i++) f(i*100,'damage',50);
+    assert.equal(f(1000).score,30);
+    assert.equal(f(1000).combo,1);
+    assert.equal(f(1750,'damage',10).combo,2);
+    f(1800,'death');
+    assert.equal(f(1801,'damage',200).score,20);
+    assert.equal(f(1801).combo,1);
+});
+test('reject missing, invalid or zero hero damage',()=>{
+    const f=create();
+    for(const n of [undefined,0,-1,Infinity,NaN,'100']) assert.throws(()=>f(0,'damage',n));
+});

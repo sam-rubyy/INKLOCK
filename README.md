@@ -1,6 +1,6 @@
 # INKLOCK • Style lab
 
-A local prototype for a reactive Deadlock HUD. Open index.html in a modern browser with the panorama folder beside it. No install, network access or game changes. Click Play combo or use keys 1–6. Sound is optional and uses short synthesized impacts.
+A local prototype for a reactive Deadlock HUD. Open index.html in a modern browser with the panorama folder beside it. No install, network access or game changes. Click Play combo or use keys 1–8. Sound is optional and uses short synthesized impacts.
 
 | Key | Simulated event | Base points |
 | --- | --- | --- |
@@ -10,8 +10,10 @@ A local prototype for a reactive Deadlock HUD. Open index.html in a modern brows
 | 4 | Assist | 25 |
 | 5 | Kill | 45 |
 | 6 | Death | Reset |
+| 7 | Ability cast | 8 |
+| 8 | Deal 100 hero damage | 10 |
 
-Each 50 points raises your grade from D through SSS. Score caps at 350. Each repeated action in the last four events increases the score divisor by one. After 2.4 seconds of inactivity the combo ends and score drops by 22 per second. These are initial tuning values.
+Each 50 points raises your grade from D through SSS. Score caps at 350. Each repeated discrete action in the last four events increases the score divisor by one. After 2.4 seconds of inactivity the combo ends and score drops by 22 per second. These are initial tuning values.
 
 ## Development
 
@@ -22,3 +24,7 @@ The portable engine lives in panorama/scripts/inklock.js. Call createInklock() o
 ## Game integration status
 
 This is an offline simulator. No VPK or live event detection yet. The page uses browser APIs and does not run in Panorama. First validate a local-player elimination signal in a practice session, including spectator and assist negatives. Then bind the engine to a Panorama panel, verify movement signals separately and test alongside Showtime and the rage HUD. Keep unverified signals disabled.
+
+## Combat tuning
+
+A confirmed cast earns points even if used for mobility or defense. Pass actual damage dealt by the local player to enemy heroes as `frame(now, "damage", amount)`. Exclude creeps and blocked damage. Damage earns one point per ten HP with a 20-point burst allowance replenishing at ten points per second. Each hit refreshes the chain. A gap of 750 ms starts another damage combo step. Damage ticks do not displace actions in the variety history. One cast can earn both cast and damage points.
